@@ -1,4 +1,4 @@
-const CACHE_NAME = 'k-word-slayer-v1.3.6';
+const CACHE_NAME = 'k-word-slayer-v1.3.7';
 
 // Файлы, которые кэшируются сразу при установке
 const CORE_ASSETS = [
