@@ -84,8 +84,16 @@ function App() {
           }, [dictLoaded, selectedLocation]),
 
           currentLocation = React.useMemo(() => {
+            const period = PERIOD_META[selectedLocation];
+            if (period) {
+              return {
+                id: selectedLocation,
+                name: period.label,
+                bgImage: period.bgImage || LOCATIONS[0].bgImage,
+              };
+            }
             return LOCATIONS.find(l => l.id === selectedLocation) || LOCATIONS[0];
-          }, [selectedLocation, LOCATIONS]),
+          }, [selectedLocation]),
 
           /* ─────────── ВЫБОР СЛОВА ─────────── */
           pickWord = (progress) => {
