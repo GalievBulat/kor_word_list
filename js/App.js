@@ -277,7 +277,7 @@ return shuffle([...picked]);
       if (I.key === " ") I.preventDefault();
       if (answerMode === "choice") {
         const F = parseInt(I.key);
-        if (F >= 1 && F <= 4) {
+        if (!I.repeat && F >= 1 && F <= 4) {
           const M = answers[F - 1];
           if (M) handleAnswer(M);
         }
@@ -327,7 +327,10 @@ return shuffle([...picked]);
     setMapStep("locations");
   };
 
-  const selectPeriod = (key) => {
+  const sentenceByWord = React.useMemo(
+      () => new Map([...sentences].reverse().map(x => [x.target_word, x])), [sentences]);
+
+    const selectPeriod = (key) => {
     const periodData = historicMap[key];
     if (!periodData) return;
     loadVocabulary(periodData);
@@ -571,9 +574,10 @@ return shuffle([...picked]);
                   jsx("div", { className: "absolute inset-0 bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.04)_50%,transparent_100%)] animate-[pulseGlow_2s_infinite]" }),
                   jsx("div", {
                     key: questionStartedAt || 0,
-                    className: "absolute top-0 left-0 h-[4px] bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-500 shadow-[0_0_10px_rgba(34,211,238,0.6)]",
+                    className: "absolute top-0 left-0 w-full h-[4px] bg-gradient-to-r from-emerald-400 via-cyan-400 to-blue-500 shadow-[0_0_10px_rgba(34,211,238,0.6)]",
                     style: {
                       animation: `critTimer ${monster?.word?.isSentence ? 10 : 5}s linear forwards`,
+ transformOrigin: "left",
                       animationPlayState: screen === "playing" ? "running" : "paused",
                     }
                   }),
@@ -644,7 +648,7 @@ return shuffle([...picked]);
 
                               // ── Строка 3: Предложение с этим словом (если есть) ──
                               (() => {
-                                const s = sentences.find(item => item.target_word === prevWord.ko);
+                                const s = sentenceByWord.get(prevWord.ko);
                                 if (!s) return null;
                                 return jsx("div", {
                                   className: "mt-3 pl-[22px] text-[14px] leading-tight text-white/40 italic font-kr w-full min-w-0",
@@ -710,12 +714,12 @@ return shuffle([...picked]);
                   jsx("div", {
                     className: "absolute left-1/2 -translate-x-1/2 w-[68px] h-[6px] bg-black border border-white/30 rounded overflow-hidden",
                     style: { top:"-1.5rem" },
-                    children: jsx("div", { className: "h-full bg-green-400", style: { width: `${hp / maxHp * 100}%` } })
+                    children: jsx("div", { className: "h-full bg-green-400 transition-all duration-300", style: { width: `${hp / maxHp * 100}%` } })
                   }),
                   jsx("div", {
                     className: "absolute left-1/2 -translate-x-1/2 w-[68px] h-[6px] bg-black border border-white/30 rounded overflow-hidden",
                     style: { top:"-1.1rem" },
-                    children: jsx("div", { className: "h-full bg-blue-400", style: { width: `${xp / xpMax * 100}%` } })
+                    children: jsx("div", { className: "h-full bg-blue-400 transition-all duration-300", style: { width: `${xp / xpMax * 100}%` } })
                   })
                 ]
               }),
@@ -738,6 +742,7 @@ return shuffle([...picked]);
 
           /* Монстр */
           monster && jsx("div", {
+ key: monster.id,
             className: "absolute bottom-[20%] z-10 transition-all duration-200",
             style: { left: `${monsterX}%`, transform: "translateX(-50%)" },
             children: jsxs("div", {
@@ -987,7 +992,7 @@ return shuffle([...picked]);
         children: jsxs("div", {
           className: "w-full max-w-[560px] rounded-[20px] bg-gradient-to-b from-zinc-900 to-black border-2 border-zinc-700 p-6 md:p-8 shadow-[0_30px_120px_rgba(0,0,0,0.9)]",
           children: [
-            jsx("div", { className: "text-[11px] tracking-[0.3em] opacity-50 mb-3", children: "VER 1.3.9" }),
+            jsx("div", { className: "text-[11px] tracking-[0.3em] opacity-50 mb-3", children: "VER 1.4" }),
             jsxs("div", {
               className: "font-kr text-[36px] md:text-[48px] leading-[0.9] mb-3",
               children: ["K-word slayer"]
