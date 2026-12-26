@@ -75,7 +75,7 @@ const MONSTER_COLORS = ["bg-emerald-400", "bg-zinc-700", "bg-orange-600", "bg-st
 
 const MODES = [
   { id: "arena", name: "Арена", available: true },
-  { id: "history", name: "Машинп времени", available: true },
+  { id: "history", name: "Машина времени", available: true },
   { id: "crypt", name: "Склеп", available: false },
   { id: "lazarus", name: "Лазарет Шрамов", available: false },
   { id: "twin_words", name: "Двойные Слова", available: false },
