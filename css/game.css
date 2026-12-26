@@ -1,0 +1,63 @@
+@import url('https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rubik+Wet+Paint&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,700;1,700&display=swap');
+.font-kr{
+  font-family: "Do Hyeon", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+.font-tiny5{
+  font-family: "Rubik Wet Paint";
+  font-weight: 400;
+  font-style: normal;
+}
+.font-d2{
+  font-family: "Cormorant Garamond", serif;
+  font-optical-sizing: auto;
+  font-weight: 700;
+  font-style: normal;
+}
+         /* Перелив текста для Боссов (Белый -> Красный -> Золотой) */
+@keyframes text-color-boss {
+  0% { color: #ffffff; text-shadow: 0 0 5px #ff0000; }
+  50% { color: #fde047; text-shadow: 0 0 15px #ef4444; } /* Золотой */
+  100% { color: #fca5a5; text-shadow: 0 0 10px #ef4444; } /* Светло-красный */
+}
+@keyframes critTimer {
+  from { width: 100%; opacity: 0.3; }
+  to { width: 0%; opacity: 0; }
+}
+.animate-text-boss {
+  animation: text-color-boss 1.5s infinite alternate;
+}
+
+/* Перелив текста для Мини-боссов (Белый -> Оранжевый) */
+@keyframes text-color-mini {
+  0% { color: #ffffff; text-shadow: 0 0 5px #f97316; }
+  100% { color: #fdba74; text-shadow: 0 0 10px #ea580c; }
+}
+.animate-text-mini {
+  animation: text-color-mini 2s infinite alternate;
+}
+
+/* Легкое мерцание для обычных монстров (Белый -> Серый) */
+@keyframes text-color-normal {
+   0% { color: #ffffff; text-shadow: 0 0 5px #ef4444; }
+  100% { color: #dec3c1; text-shadow: 0 0 10px #ef4444; }
+}
+.animate-text-normal {
+  animation: text-color-normal 2s infinite alternate;
+}
+@keyframes bob {0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes slashAnim {0%{transform:translateX(-80px) rotate(-20deg) scaleX(0.2); opacity:0} 40%{opacity:1} 100%{transform:translateX(80px) rotate(15deg) scaleX(1.2); opacity:0}}
+@keyframes shake {0%,100%{transform:translate(0)}20%{transform:translate(-8px,4px)}40%{transform:translate(8px,-4px)}60%{transform:translate(-6px,2px)}80%{transform:translate(6px,-2px)}}
+@keyframes floatUp {0%{transform:translateY(0) scale(1); opacity:1}100%{transform:translateY(-90px) scale(1.2); opacity:0}}
+@keyframes pulseGlow {0%,100%{filter:brightness(1)}50%{filter:brightness(1.5)}}
+.animate-bob{animation:bob 1.2s ease-in-out infinite}
+.animate-shake{animation:shake 0.35s ease-in-out}
+.pixel-border{box-shadow:0 0 0 2px #000, 0 0 0 4px #fff, 0 0 0 6px #000}
+.pixel-btn:active{transform:translateY(2px)}
+@keyframes bgScroll {
+  from { background-position: 0px bottom; }
+  to { background-position: -200000px bottom; }
+}
