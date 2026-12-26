@@ -39,6 +39,7 @@
 
   const MODES = [
     { id: "arena", name: "Арена", available: true },
+    { id: "history", name: "Машинп времени", available: true },
     { id: "crypt", name: "Склеп", available: false },
     { id: "lazarus", name: "Лазарет Шрамов", available: false },
     { id: "twin_words", name: "Двойные Слова", available: false },
@@ -411,6 +412,23 @@
     "вера", "страсть", "месть", "честь", "долг", "клятва", "судьба"
   ];
 
+  /* ═══ REPLACE the PERIOD_META block with this ═══ */
+  const PERIOD_META = {
+    medieval_location:     { label: "Высокое Средневековье", ko: "중세",     icon: "🏰", era: "X–XV вв.",       desc: "HIGH MIDDLE AGES" },
+    reformation_location:  { label: "Реформация",            ko: "종교개혁", icon: "📜", era: "XVI–XVII вв.",   desc: "REFORMATION" },
+    absolutism_location:   { label: "Абсолютизм",            ko: "절대왕정", icon: "👑", era: "XVII–XVIII вв.", desc: "ABSOLUTISM" },
+    victorian_uk_location: { label: "Викторианская Британия",ko: "빅토리아", icon: "🎩", era: "XIX в.",         desc: "VICTORIAN ERA" },
+    france_location:       { label: "Франция",               ko: "프랑스",   icon: "🗼", era: "1910–1920",      desc: "France" },
+    sweden_location:       { label: "Швеция",                ko: "스웨덴",   icon: "❄️", era: "1920–1930",      desc: "Sweden" },
+    ussr_location:         { label: "СССР",                  ko: "소련",     icon: "☭",  era: "1930–1940",      desc: "USSR INDUST." },
+    germany_location:      { label: "Германия",              ko: "독일",     icon: "⚙️", era: "1940–1950",      desc: "Germany" },
+    uk_location:           { label: "Великобритания",        ko: "영국",     icon: "🇬🇧", era: "1950–1960",      desc: "UK" },
+    korea_location:        { label: "Корея",                 ko: "한국",     icon: "🇰🇷", era: "1960–1980",      desc: "KOREA" },
+    usa_location:          { label: "США",                   ko: "미국",     icon: "🇺🇸", era: "1980–1990",      desc: "USA" },
+    russia_location:       { label: "Россия",                ko: "러시아",   icon: "🇷🇺", era: "1990–2010",      desc: "Russia" },
+    china_location:        { label: "Китай",                 ko: "중국",     icon: "🇨🇳", era: "2010–н.в.",      desc: "China" },
+  };
+
   var zh = {};
 
   function Ph(e) {
@@ -476,6 +494,9 @@
             [victoryQuote, setVictoryQuote] = R.useState("Ты прошел игру!"),
             [sentencesLoaded, setSentencesLoaded] = R.useState(false),
             [dailyCodeState, setDailyCodeState] = R.useState(""),
+            [historicMap,      setHistoricMap]      = R.useState({}),
+            [historicLoaded,   setHistoricLoaded]   = R.useState(false),
+            [selectedPeriod,   setSelectedPeriod]   = R.useState(null),
             [Wo, Ao] = R.useState(false),       // attackAnim
             [Bo, Jn] = R.useState(0),           // lastCorrectAt
             [su] = R.useState(() => new Set()), // set of learned words
@@ -953,61 +974,120 @@
       window.speechSynthesis.onvoiceschanged = load;
     }, []);
 
-            // Стартовый спавн монстра
-            R.useEffect(() => {
-              if (e !== "playing") return;
-              if (!z) Ko(S);
-            }, [e]);
+    /* ═══ INSERT: load historic map ═══ */
+    R.useEffect(() => {
+      let cancelled = false;
+      (async () => {
+        try {
+          const res = await fetch("./korean_tussian_historic_map.json");
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (!cancelled) {
+            setHistoricMap(data);
+            setHistoricLoaded(true);
+            console.log("⏳ Historic map loaded:", Object.keys(data).length, "periods");
+          }
+        } catch (e) {
+          console.error("❌ Failed to load historic map:", e);
+          if (!cancelled) setHistoricLoaded(true);
+        }
+      })();
+      return () => { cancelled = true; };
+    }, []);
 
-            // Клавиатура
-            R.useEffect(() => {
-              const P = (I) => {
-                if (e !== "playing") return;
-                if (I.key === "ArrowLeft" || I.key === "a" || I.key === "A")
-                  Rt((F) => Math.max(5, F - 4));
-                if (I.key === "ArrowRight" || I.key === "d" || I.key === "D")
-                  Rt((F) => Math.min(45, F + 4));
-                if (I.key === " ") I.preventDefault();
-                if (t === "choice") {
-                  const F = parseInt(I.key);
-                  if (F >= 1 && F <= 4) {
-                    const M = Ir[F - 1];
-                    if (M) fu(M);
-                  }
-                }
-                if (t === "choice") {
+    // Стартовый спавн монстра
+    R.useEffect(() => {
+      if (e !== "playing") return;
+      if (!z) Ko(S);
+    }, [e]);
 
-                  // e / у — эмодзи (en / ru layout)
-                  if (I.key === "e" || I.key === "E" || I.key === "у" || I.key === "У") {
-                    const key = z.word.targetWord || z.word.ko;
-                    setShownEmojis(generateEmojis(key, 5));
-                    hintWordsRef.current.add(z.word.ko);
-                  }
+    // Клавиатура
+    R.useEffect(() => {
+      const P = (I) => {
+        if (e !== "playing") return;
+        if (I.key === "ArrowLeft" || I.key === "a" || I.key === "A")
+          Rt((F) => Math.max(5, F - 4));
+        if (I.key === "ArrowRight" || I.key === "d" || I.key === "D")
+          Rt((F) => Math.min(45, F + 4));
+        if (I.key === " ") I.preventDefault();
+        if (t === "choice") {
+          const F = parseInt(I.key);
+          if (F >= 1 && F <= 4) {
+            const M = Ir[F - 1];
+            if (M) fu(M);
+          }
+        }
+        if (t === "choice") {
 
-                  // v / м — озвучка (не считается подсказкой!)
-                  if (I.key === "v" || I.key === "V" || I.key === "м" || I.key === "М") {
-                    speakKorean(z.word.ko);
-                  }
+          // e / у — эмодзи (en / ru layout)
+          if (I.key === "e" || I.key === "E" || I.key === "у" || I.key === "У") {
+            const key = z.word.targetWord || z.word.ko;
+            setShownEmojis(generateEmojis(key, 5));
+            hintWordsRef.current.add(z.word.ko);
+          }
 
-                  // i / ш — картинки Google/Naver
-                  if (I.key === "i" || I.key === "I" || I.key === "ш" || I.key === "Ш") {
-                    window.open(
-                            "https://search.naver.com/search.naver?where=image&query=" + encodeURIComponent(z.word.ko),
-                            "_blank", "noopener,noreferrer"
-                    );
-                    hintWordsRef.current.add(z.word.ko);
-                  }
-                }
-              };
-              window.addEventListener("keydown", P);
-              return () => window.removeEventListener("keydown", P);
-            }, [e, Ir, t, Fr, z]);
+          // v / м — озвучка (не считается подсказкой!)
+          if (I.key === "v" || I.key === "V" || I.key === "м" || I.key === "М") {
+            speakKorean(z.word.ko);
+          }
+
+          // i / ш — картинки Google/Naver
+          if (I.key === "i" || I.key === "I" || I.key === "ш" || I.key === "Ш") {
+            window.open(
+                    "https://search.naver.com/search.naver?where=image&query=" + encodeURIComponent(z.word.ko),
+                    "_blank", "noopener,noreferrer"
+            );
+            hintWordsRef.current.add(z.word.ko);
+          }
+        }
+      };
+      window.addEventListener("keydown", P);
+      return () => window.removeEventListener("keydown", P);
+    }, [e, Ir, t, Fr, z]);
 
     let Ur = (P, I, F = 70) => {
       Ho.current++;
       const M = { id: Ho.current, x: F, y: 50 + (Math.random() * 20 - 10), value: P, crit: I };
       $o((x) => [...x, M]);
       setTimeout(() => $o((x) => x.filter((q) => q.id !== M.id)), 900);
+    };
+
+    const handleModeSelect = (mode) => {
+      if (!mode.available) return;
+      if (mode.id === "history") {
+        setMapStep("periods");          // ← new step
+        return;
+      }
+      setGameMode(mode.id === "arena" ? "word" : "word");
+      setMapStep("locations");
+    };
+
+    /* ═══ INSERT: period selector ═══ */
+    const selectPeriod = (key) => {
+      const periodData = historicMap[key];
+      if (!periodData) return;
+
+      // 1) Swap the vocabulary source (same pattern as location selection)
+      Mf = Object.keys(periodData);     // Korean words
+      zh = periodData;                  // ko → ru map
+
+      // 2) Force xr memo to recompute + reset game state
+      setSelectedPeriod(key);
+      setSelectedLocation(key);         // not in Mr → bg falls back to Mr[0] (clocks_location.svg)
+
+      // 3) Reset like a fresh run and start
+      //    (re-use the same fields Zo() resets, but keep fullDict-based state)
+      u(1); f(100); o(100); v(0); k(100);
+      _(0); c(0); d(0); C(0); L(0); G(0); Me(0);
+      Rn(null);
+      setPrevWord(null);
+      Rt(20);
+      su.clear();
+      setWordStats({});
+      hintWordsRef.current.clear();
+      setGameMode("word");              // history is word-only for now
+      setMapStep("modes");
+      n("playing");
     };
 
     /* ─────────── ОТВЕТ ИГРОКА ─────────── */
@@ -1798,20 +1878,20 @@
           children: w("div", {
             className: "",
             children: [
-              y("img", {
-                src: MAP_IMG,
-                className: "block max-h-[80vh] max-w-full w-auto h-auto opacity-80",
-                alt: "Map"
-              }),
-
               mapStep === "modes" && w("div", { className: "absolute inset-0", children: [
                   w("div", {
-                    className: "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-row flex-wrap items-center justify-center gap-4 z-10",
+                    className: "absolute top-1/2 gap-3 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-row flex-wrap items-center justify-center gap-4 z-10",
                     children: MODES.filter(mode => mode.available).map(mode => {
                       return y("button", {
                         key: mode.id,
                         className: "flex flex-col items-center gap-2 group transition-all cursor-pointer",
-                        onClick: () => setMapStep("categories"),
+                        onClick: () => {
+                          if (mode.id === "history") {
+                            setMapStep("periods");
+                          } else {
+                            setMapStep("categories")
+                          }
+                        },
                         children: [
                           y("span", {
                             style: {
@@ -1841,6 +1921,59 @@
                     children: "← В МЕНЮ"
                   })
                 ]}),
+
+              mapStep === "periods" && w("div", {
+                className: "w-full max-w-[900px] px-3 md:px-6 mt-4 z-20",
+                children: [
+                  // Header (static)
+                  w("div", { className: "flex items-center justify-between mb-3", children: [
+                      w("div", { className: "flex items-center gap-2", children: [
+                          y("span", { className: "text-2xl", children: "⏳" }),
+                          y("span", { className: "text-[22px] md:text-[24px] font-black", children: "Выбери эпоху" }),
+                        ]}),
+                      y("button", {
+                        onClick: () => setMapStep("modes"),
+                        className: "px-3 py-1.5 rounded bg-white/10 border border-white/20 text-xs hover:bg-zinc-700",
+                        children: "← Назад"
+                      }),
+                    ]}),
+
+                  // Scroll container — plain block, no flex
+                  w("div", {
+                    style: {
+                      maxHeight: "50vh",
+                      overflowY: "scroll",
+                      overflowX: "hidden",
+                      WebkitOverflowScrolling: "touch",
+                      scrollbarWidth: "thin",
+                      scrollbarColor: "rgba(255,255,255,0.25) transparent",
+                    },
+                    className: "pr-1",
+                    children: [
+                      w("div", {
+                        className: "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pb-2",
+                        children: Object.entries(PERIOD_META).map(([key, meta]) => {
+                          const period = historicMap[key];
+                          const wordCount = period ? Object.keys(period).length : 0;
+                          return w("button", {
+                            key,
+                            disabled: !historicLoaded || !period,
+                            onClick: () => selectPeriod(key),
+                            className: "text-left p-4 rounded-[14px] bg-white/5 border border-white/20 hover:bg-white/10 hover:border-white/40 transition disabled:opacity-40 disabled:cursor-not-allowed",
+                            children: [
+                              y("div", { className: "text-[28px] mb-1", children: meta.icon }),
+                              y("div", { className: "text-[16px] font-bold text-white", children: meta.label }),
+                              y("div", { className: "text-[12px] text-white/60 mb-2", children: meta.ko }),
+                              y("div", { className: "text-[11px] text-white/40", children: meta.era }),
+                              y("div", { className: "text-[11px] text-emerald-300 mt-2", children: `${wordCount} слов` }),
+                            ]
+                          });
+                        })
+                      }),
+                    ]
+                  }),
+                ]
+              }),
 
               mapStep === "categories" && y("div", {
                 className: "absolute inset-0 bg-black/90 backdrop-blur-md overflow-y-auto",
@@ -1910,6 +2043,11 @@
                   })
                 })
               }),
+              // y("img", {
+              //   src: MAP_IMG,
+              //   className: "block max-h-[80vh] max-w-full w-auto h-auto opacity-80",
+              //   alt: "Map"
+              // }),
             ]
           })
         }),
