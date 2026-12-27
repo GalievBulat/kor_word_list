@@ -1,10 +1,17 @@
-const enemyImages = (rank, count) =>
-Array.from({ length: count }, (_, i) => `./pictures/enemies/${rank}/${i + 1}.svg`);
+const RANK_COUNTS = { weakest: 4, weak: 3, lesser: 4, mid: 3, greater: 3,
+  strong: 3, elite: 3, champion: 3, boss: 3 };
 
-const RANK_IMG = Object.fromEntries(
-Object.entries({ weakest: 5, weak: 3, lesser: 4, mid: 3, greater: 3, strong: 3, elite: 3, champion: 3, boss: 3 })
-  .map(([rank, count]) => [rank, enemyImages(rank, count)])
-);
+const enemyImages = (rank, count, base = "./pictures/enemies/default", ext = "svg") =>
+    Array.from({ length: count }, (_, i) => `${base}/${rank}/${i + 1}.${ext}`);
+
+const buildRankImg = (base = "./pictures/enemies/default", ext = "svg") =>
+    Object.fromEntries(
+        Object.entries(RANK_COUNTS).map(([rank, count]) =>
+            [rank, enemyImages(rank, count, base, ext)]
+        )
+    );
+
+const RANK_IMG = buildRankImg();   // default set, backward compatible
 
 const MONSTER_POOL = {
   weakest: {
@@ -188,11 +195,12 @@ const RANK_FORMULA = {
   weak: "mod_base_title",
   lesser: "mod_base_title",
   mid: "mod_base_title",
-  greater: "mod_base",
+  greater: "mod_base_title",
   strong: "mod_base_title",
   elite: "mod_base_title",
   champion: "mod_base_title",
   boss: "mod_base_title"
 };
 
-export { enemyImages, RANK_IMG, MONSTER_POOL, RANK_FORMULA };
+export { enemyImages, RANK_IMG, buildRankImg, RANK_COUNTS,
+  MONSTER_POOL, RANK_FORMULA };

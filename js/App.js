@@ -3,11 +3,13 @@ import { jsxs } from "https://esm.sh/react@18.3.1/jsx-runtime";
 import { jsx } from "https://esm.sh/react@18.3.1/jsx-runtime";
 import { todayLocal, dailyCode, hashString, randomItem, pickByProgress, shuffle } from "./lib/utils.js";
 import { vocabWords, vocabTranslations, FALLBACK_TRANSLATIONS, toQuestion, loadVocabulary } from "./game/vocabulary.js";
-import { LOCATIONS, MONSTER_COLORS, VICTORY_QUOTES, GAME_OVER_QUOTES, MODES, PERIOD_META } from "./data/content.js";
+import { LOCATIONS, MONSTER_COLORS, VICTORY_QUOTES, GAME_OVER_QUOTES, MODES } from "./data/content.js";
 import { rankFromIdx, generateMonsterIcon, generateMonsterName, monsterGlow } from "./game/monsters.js";
 import { speakKorean, setKoreanVoice, playSfx } from "./lib/audio.js";
 import { useJson } from "./lib/useJson.js";
 import { loadEmojiMap, generateEmojis } from "./lib/emoji.js";
+import { PERIOD_META, PERIOD_THEMES } from "./data/content.js";
+import { RANK_IMG, buildRankImg, MONSTER_POOL, RANK_FORMULA } from "./data/monsters.js";
 
 /* ═══════════════════════════════════════════════════════════ */
 /* ГЛАВНЫЙ КОМПОНЕНТ                                           */
@@ -72,6 +74,8 @@ function App() {
           [attacking, setAttacking] = React.useState(false),       // attackAnim
           [questionStartedAt, setQuestionStartedAt] = React.useState(0),           // lastCorrectAt
           [learnedWords] = React.useState(() => new Set()), // set of learned words
+          [musicMuted, setMusicMuted] = React.useState(() => localStorage.getItem("musicMuted") === "1"),
+          musicRef = React.useRef(null),
           monsterIdRef = React.useRef(0),                   // monster id counter
           damageIdRef = React.useRef(0),                   // damage id counter
           hintWordsRef = React.useRef(new Set()), // hints used
@@ -86,27 +90,35 @@ function App() {
           currentLocation = React.useMemo(() => {
             const period = PERIOD_META[selectedLocation];
             if (period) {
+              const theme = PERIOD_THEMES[selectedLocation] || {};
               return {
                 id: selectedLocation,
                 name: period.label,
-                bgImage: period.bgImage || LOCATIONS[0].bgImage,
+                bgImage: theme.bgImage || period.bgImage || LOCATIONS[0].bgImage,
               };
             }
             return LOCATIONS.find(l => l.id === selectedLocation) || LOCATIONS[0];
           }, [selectedLocation]),
 
+          monsterImgMap = React.useMemo(() => {
+            const theme = PERIOD_THEMES[selectedLocation] || {};
+            return theme.monsterBase
+                ? buildRankImg(theme.monsterBase, theme.monsterExt || "svg")
+                : RANK_IMG;
+          }, [selectedLocation]),
+
           /* ─────────── ВЫБОР СЛОВА ─────────── */
           pickWord = (progress) => {
-const isSentence = gameMode === "sentence";
-// 25% шанс повторить слово с ошибкой
-if (Math.random() < 0.25) {
-  const failed = (key) => wordStats[key]?.wrong > 0;
-  const pool = isSentence ? sentences.filter(x => failed(x.target_word)) : vocabulary.filter(x => failed(x.ko));
-  if (pool.length) return isSentence ? toQuestion(randomItem(pool)) : randomItem(pool);
-}
-return (isSentence && pickSentence(progress)) || pickByProgress(vocabulary, progress);
-},
-/* ─────────── ГЕНЕРАЦИЯ МОНСТРА ─────────── */
+          const isSentence = gameMode === "sentence";
+          // 25% шанс повторить слово с ошибкой
+          if (Math.random() < 0.25) {
+            const failed = (key) => wordStats[key]?.wrong > 0;
+            const pool = isSentence ? sentences.filter(x => failed(x.target_word)) : vocabulary.filter(x => failed(x.ko));
+            if (pool.length) return isSentence ? toQuestion(randomItem(pool)) : randomItem(pool);
+          }
+          return (isSentence && pickSentence(progress)) || pickByProgress(vocabulary, progress);
+          },
+          /* ─────────── ГЕНЕРАЦИЯ МОНСТРА ─────────── */
           createMonster = (P) => {
             let I = (P + 1) % 50 === 0,
                     F = !I && (P + 1) % 10 === 0,
@@ -121,7 +133,7 @@ return (isSentence && pickSentence(progress)) || pickByProgress(vocabulary, prog
               }[rank] || rank;
             }
             if (I) rank = "boss";
-            const q = generateMonsterIcon(rank);
+            const q = generateMonsterIcon(rank, monsterImgMap);
             const ie = generateMonsterName(rank);
 
             // Цвет: для боссов используем фиксированный, для остальных — по длине слова
@@ -153,42 +165,42 @@ return (isSentence && pickSentence(progress)) || pickByProgress(vocabulary, prog
           },
 
           pickSentence = (progress) => {
-if (!sentences.length) return null;
-// Предложения выбранной локации, если они есть
-const locWords = new Set(Object.keys(fullDict[selectedLocation] || {}));
-const filtered = sentences.filter(x => locWords.has(x.target_word));
-const picked = pickByProgress(filtered.length ? filtered : sentences, progress);
-return picked ? toQuestion(picked) : null;
-},
-/* ─────────── СТАТИСТИКА ─────────── */
+            if (!sentences.length) return null;
+            // Предложения выбранной локации, если они есть
+            const locWords = new Set(Object.keys(fullDict[selectedLocation] || {}));
+            const filtered = sentences.filter(x => locWords.has(x.target_word));
+            const picked = pickByProgress(filtered.length ? filtered : sentences, progress);
+            return picked ? toQuestion(picked) : null;
+            },
+          /* ─────────── СТАТИСТИКА ─────────── */
           topWords = (dir = "easy", n = 3) => {
-            const SPEED_CAP_MS = 10000;  // 10 сек = «очень медленно», speedScore = 0
+          const SPEED_CAP_MS = 10000;  // 10 сек = «очень медленно», speedScore = 0
 
-            const arr = Object.entries(wordStats)
-                    .map(([ko, s]) => {
-                      const correct = s.correct || 0;
-                      const wrong = s.wrong || 0;
-                      const total = correct + wrong;
-                      if (total < 1 ) return null;
+          const arr = Object.entries(wordStats)
+                  .map(([ko, s]) => {
+                    const correct = s.correct || 0;
+                    const wrong = s.wrong || 0;
+                    const total = correct + wrong;
+                    if (total < 1 ) return null;
 
-                      const acc = correct / total;
-                      if (acc <= 0 ) return null;
-                      const avgTime = (s.totalTime || 0) / total;
-                      // быстрее = лучше: 0 сек → 1.0, 10+ сек → 0.0
-                      const speedScore = Math.max(0, 1 - avgTime / SPEED_CAP_MS);
-                      // 50% точность + 50% скорость
-                      const score = 0.5 * acc + 0.5 * speedScore;
+                    const acc = correct / total;
+                    if (acc <= 0 ) return null;
+                    const avgTime = (s.totalTime || 0) / total;
+                    // быстрее = лучше: 0 сек → 1.0, 10+ сек → 0.0
+                    const speedScore = Math.max(0, 1 - avgTime / SPEED_CAP_MS);
+                    // 50% точность + 50% скорость
+                    const score = 0.5 * acc + 0.5 * speedScore;
 
-                      return { ko, correct, wrong, total, acc, avgTime, score };
-                    })
-                    .filter(Boolean);
+                    return { ko, correct, wrong, total, acc, avgTime, score };
+                  })
+                  .filter(Boolean);
 
-            arr.sort((a, b) =>
-                    dir === "easy" ? b.score - a.score : a.score - b.score
-            );
+          arr.sort((a, b) =>
+                  dir === "easy" ? b.score - a.score : a.score - b.score
+          );
 
-            return arr.slice(0, n);
-          },
+          return arr.slice(0, n);
+        },
 
           /* ─────────── НОВОЕ СЛОВО ─────────── */
           pickNewWord = (P) => {
@@ -212,17 +224,17 @@ return picked ? toQuestion(picked) : null;
 
           /* ─────────── ВАРИАНТЫ ОТВЕТА ─────────── */
           buildAnswers = (question) => {
-if (question.isSentence && Array.isArray(question.options)) return shuffle(question.options).map(o => o.text);
-const long = question.ko.endsWith("다") && question.ko.length >= 2 ? question.ko.slice(-2) : question.ko.slice(-1);
-const others = vocabulary.filter(x => x.ru !== question.ru);
-const picked = new Set([question.ru]);
-// сначала похожие по окончанию, потом любые
-for (const pool of [others.filter(x => x.ko.endsWith(long)), others.filter(x => x.ko.endsWith(question.ko.slice(-1))), others]) {
-  for (const x of shuffle(pool)) { if (picked.size >= 4) break; picked.add(x.ru); }
-}
-return shuffle([...picked]);
-},
-/* ─────────── СПАВН МОНСТРА ─────────── */
+          if (question.isSentence && Array.isArray(question.options)) return shuffle(question.options).map(o => o.text);
+          const long = question.ko.endsWith("다") && question.ko.length >= 2 ? question.ko.slice(-2) : question.ko.slice(-1);
+          const others = vocabulary.filter(x => x.ru !== question.ru);
+          const picked = new Set([question.ru]);
+          // сначала похожие по окончанию, потом любые
+          for (const pool of [others.filter(x => x.ko.endsWith(long)), others.filter(x => x.ko.endsWith(question.ko.slice(-1))), others]) {
+            for (const x of shuffle(pool)) { if (picked.size >= 4) break; picked.add(x.ru); }
+          }
+          return shuffle([...picked]);
+          },
+          /* ─────────── СПАВН МОНСТРА ─────────── */
           spawnMonster = (P) => {
             setMonsterX(130);
             setTimeout(() => setMonsterX(75), 500);
@@ -317,6 +329,47 @@ return shuffle([...picked]);
     window.addEventListener("keydown", P);
     return () => window.removeEventListener("keydown", P);
   }, [screen, answers, answerMode, inputText, monster]);
+
+  /* ═══ INSERT: bg music ═══ */
+  React.useEffect(() => {
+    // Persist preference
+    localStorage.setItem("musicMuted", musicMuted ? "1" : "0");
+    if (musicRef.current) musicRef.current.muted = musicMuted;
+  }, [musicMuted]);
+
+  React.useEffect(() => {
+    const src = PERIOD_THEMES[selectedLocation]?.bgMusic;
+
+    // No music source → stop + drop
+    if (!src) {
+      if (musicRef.current) {
+        musicRef.current.pause();
+        musicRef.current = null;
+      }
+      return;
+    }
+
+    // Replace the audio element only when the src actually changed
+    if (!musicRef.current || musicRef.current.dataset.src !== src) {
+      if (musicRef.current) musicRef.current.pause();
+      const audio = new Audio(src);
+      audio.loop = true;
+      audio.volume = 0.4;
+      audio.muted = musicMuted;
+      audio.dataset.src = src;
+      musicRef.current = audio;
+    }
+
+    // Play only during active gameplay; pause on pause / victory / gameover / menus
+    const audio = musicRef.current;
+    if (screen === "playing") {
+      audio.play().catch(err =>
+          console.warn("🎵 Autoplay blocked (will retry on next user gesture):", err.message)
+      );
+    } else {
+      audio.pause();
+    }
+  }, [selectedLocation, screen, musicMuted]);
 
   let showDamage = (P, I, F = 70) => {
     damageIdRef.current++;
@@ -541,12 +594,18 @@ return shuffle([...picked]);
               })
             ]}),
           jsxs("div", { className: "flex flex-1 md:flex-none gap-2 md:gap-3 items-center", children: [
+              PERIOD_THEMES[selectedLocation]?.bgMusic && jsx("button", {
+                onClick: () => setMusicMuted((m) => !m),
+                title: musicMuted ? "Включить музыку" : "Выключить музыку",
+                className: "ml-1 md:ml-2 px-3 py-1.5 rounded bg-white text-black text-xs font-bold hover:bg-zinc-200 pixel-btn",
+                children: musicMuted ? "🔇" : "🔊",
+              }),
               jsx("button", {
                 onClick: () => setScreen((P) => P === "paused" ? "playing" : "paused"),
                 className: "ml-1 md:ml-2 px-3 py-1.5 rounded bg-white text-black text-xs font-bold hover:bg-zinc-200 pixel-btn",
-                children: "⏸"
-              })
-            ]})
+                children: "⏸",
+              }),
+            ]}),
         ]
       }),
 
@@ -1000,7 +1059,7 @@ return shuffle([...picked]);
         children: jsxs("div", {
           className: "w-full max-w-[560px] rounded-[20px] bg-gradient-to-b from-zinc-900 to-black border-2 border-zinc-700 p-6 md:p-8 shadow-[0_30px_120px_rgba(0,0,0,0.9)]",
           children: [
-            jsx("div", { className: "text-[11px] tracking-[0.3em] opacity-50 mb-3", children: "VER 1.4" }),
+            jsx("div", { className: "text-[11px] tracking-[0.3em] opacity-50 mb-3", children: "VER 1.4.1" }),
             jsxs("div", {
               className: "font-kr text-[36px] md:text-[48px] leading-[0.9] mb-3",
               children: ["K-word slayer"]
@@ -1129,7 +1188,9 @@ return shuffle([...picked]);
                   children: [
                     jsxs("div", {
                       className: "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pb-2",
-                      children: Object.entries(PERIOD_META).map(([key, meta]) => {
+                      children: Object.entries(PERIOD_META)
+                          .filter(([key]) => !!PERIOD_THEMES[key])
+                          .map(([key, meta]) => {
                         const period = historicMap[key];
                         const wordCount = period ? Object.keys(period).length : 0;
                         return jsxs("button", {

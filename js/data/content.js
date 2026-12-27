@@ -71,6 +71,27 @@ const LOCATIONS = [
               }
             ];
 
+const PERIOD_THEMES = {
+    victorian_uk_location: {
+        monsterBase: "./pictures/enemies/victorian",
+        monsterExt:  "png",
+        bgImage:     "./pictures/locations/victorian.png",
+        bgMusic:     "./audio/victorian.mp3",
+    },
+    ussr_location: {
+        monsterBase: "./pictures/enemies/ussr",
+        monsterExt:  "png",
+        bgImage:     "./pictures/locations/ussr.png",
+        bgMusic:     "./audio/ussr.mp3",
+    },
+    korea_location: {
+        monsterBase: "./pictures/enemies/default",
+        monsterExt:  "svg",
+        bgImage:     "./pictures/locations/temple_background.svg",
+        bgMusic:     "./audio/korea.mp3",
+    },
+};
+
 const MONSTER_COLORS = ["bg-emerald-400", "bg-zinc-700", "bg-orange-600", "bg-stone-400", "bg-violet-600", "bg-red-600", "bg-lime-700"];
 
 const MODES = [
@@ -135,4 +156,5 @@ const PERIOD_META = {
   china_location:        { label: "Китай",                 ko: "중국",     icon: "🇨🇳", era: "2010–н.в.",      desc: "China" },
 };
 
-export { LOCATIONS, MONSTER_COLORS, MODES, GAME_OVER_QUOTES, VICTORY_QUOTES, PERIOD_META };
+export { LOCATIONS, MONSTER_COLORS, MODES, GAME_OVER_QUOTES, VICTORY_QUOTES,
+    PERIOD_META, PERIOD_THEMES };

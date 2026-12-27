@@ -7,8 +7,8 @@ const monsterGlow = ({ isBoss, isMiniBoss }) => {
   return "drop-shadow(rgba(255, 255, 255, 0.7) 0px 0px 6px) drop-shadow(rgba(255, 0, 72, 0.4) 0px 0px 15px)";
 };
 
-const generateMonsterIcon = (rank = "weakest") => {
-  const icons = RANK_IMG[rank] || RANK_IMG.weakest;
+const generateMonsterIcon = (rank = "weakest", imgMap = RANK_IMG) => {
+  const icons = imgMap[rank] || imgMap.weakest;
   return randomItem(icons);
 };
 
