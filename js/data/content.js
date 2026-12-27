@@ -90,6 +90,12 @@ const PERIOD_THEMES = {
         bgImage:     "./pictures/locations/temple_background.svg",
         bgMusic:     "./audio/korea.mp3",
     },
+    russia_location: {
+        monsterBase: "./pictures/enemies/russia",
+        monsterExt:  "png",
+        bgImage:     "./pictures/locations/russia.png",
+        bgMusic:     "./audio/russia.mp3",
+    },
 };
 
 const MONSTER_COLORS = ["bg-emerald-400", "bg-zinc-700", "bg-orange-600", "bg-stone-400", "bg-violet-600", "bg-red-600", "bg-lime-700"];
