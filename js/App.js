@@ -74,7 +74,7 @@ function App() {
           [attacking, setAttacking] = React.useState(false),       // attackAnim
           [questionStartedAt, setQuestionStartedAt] = React.useState(0),           // lastCorrectAt
           [learnedWords] = React.useState(() => new Set()), // set of learned words
-          [musicMuted, setMusicMuted] = React.useState(() => localStorage.getItem("musicMuted") === "1"),
+          [musicMuted, setMusicMuted] = React.useState(() => localStorage.getItem("musicMuted") === "0"),
           musicRef = React.useRef(null),
           monsterIdRef = React.useRef(0),                   // monster id counter
           damageIdRef = React.useRef(0),                   // damage id counter
