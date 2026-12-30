@@ -74,7 +74,7 @@ function App() {
           [attacking, setAttacking] = React.useState(false),       // attackAnim
           [questionStartedAt, setQuestionStartedAt] = React.useState(0),           // lastCorrectAt
           [learnedWords] = React.useState(() => new Set()), // set of learned words
-          [musicMuted, setMusicMuted] = React.useState(() => localStorage.getItem("musicMuted") === "0"),
+          [musicMuted, setMusicMuted] = React.useState(() => localStorage.getItem("musicMuted") !== "1"),
           musicRef = React.useRef(null),
           monsterIdRef = React.useRef(0),                   // monster id counter
           damageIdRef = React.useRef(0),                   // damage id counter
@@ -330,17 +330,13 @@ function App() {
     return () => window.removeEventListener("keydown", P);
   }, [screen, answers, answerMode, inputText, monster]);
 
-  /* ═══ INSERT: bg music ═══ */
   React.useEffect(() => {
-    // Persist preference
     localStorage.setItem("musicMuted", musicMuted ? "1" : "0");
-    if (musicRef.current) musicRef.current.muted = musicMuted;
   }, [musicMuted]);
 
   React.useEffect(() => {
     const src = PERIOD_THEMES[selectedLocation]?.bgMusic;
 
-    // No music source → stop + drop
     if (!src) {
       if (musicRef.current) {
         musicRef.current.pause();
@@ -349,16 +345,24 @@ function App() {
       return;
     }
 
-    // Replace the audio element only when the src actually changed
     if (!musicRef.current || musicRef.current.dataset.src !== src) {
       if (musicRef.current) musicRef.current.pause();
       const audio = new Audio(src);
       audio.loop = true;
       audio.volume = 0.4;
-      audio.muted = musicMuted;
       audio.dataset.src = src;
       musicRef.current = audio;
     }
+
+    const audio = musicRef.current;
+    if (screen === "playing" && !musicMuted) {
+      audio.play().catch(err =>
+          console.warn("🎵 Autoplay blocked:", err.message)
+      );
+    } else {
+      audio.pause();
+    }
+  }, [selectedLocation, screen, musicMuted]);
 
     // Play only during active gameplay; pause on pause / victory / gameover / menus
     const audio = musicRef.current;
@@ -1059,7 +1063,7 @@ function App() {
         children: jsxs("div", {
           className: "w-full max-w-[560px] rounded-[20px] bg-gradient-to-b from-zinc-900 to-black border-2 border-zinc-700 p-6 md:p-8 shadow-[0_30px_120px_rgba(0,0,0,0.9)]",
           children: [
-            jsx("div", { className: "text-[11px] tracking-[0.3em] opacity-50 mb-3", children: "VER 1.4.2" }),
+            jsx("div", { className: "text-[11px] tracking-[0.3em] opacity-50 mb-3", children: "VER 1.4.3" }),
             jsxs("div", {
               className: "font-kr text-[36px] md:text-[48px] leading-[0.9] mb-3",
               children: ["K-word slayer"]
