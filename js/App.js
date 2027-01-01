@@ -364,16 +364,6 @@ function App() {
     }
   }, [selectedLocation, screen, musicMuted]);
 
-    // Play only during active gameplay; pause on pause / victory / gameover / menus
-    const audio = musicRef.current;
-    if (screen === "playing") {
-      audio.play().catch(err =>
-          console.warn("🎵 Autoplay blocked (will retry on next user gesture):", err.message)
-      );
-    } else {
-      audio.pause();
-    }
-  }, [selectedLocation, screen, musicMuted]);
 
   let showDamage = (P, I, F = 70) => {
     damageIdRef.current++;
